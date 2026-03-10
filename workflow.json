@@ -1,0 +1,258 @@
+{
+  "name": "Competitive Price Research Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "google/gemini-2.0-flash-lite-001",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [736, 304],
+      "id": "827261bf-408f-4a00-9cb4-36e4836b630b",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "YOUR_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_SHEET_NAME",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [208, 0],
+      "id": "fc4a3c0e-c3c9-4191-8f09-056a493db4bc",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{}]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 128],
+      "id": "323255bd-ac7f-4668-9102-3b2f228e8183",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-16, -112],
+      "id": "fda5f1f3-9b13-496a-8a36-2b3c855d0495",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Here are the search results for \n{{ $('Get row(s) in sheet').item.json['Company Name'] }}:\n\n{{ $json.results[0].content }}\n{{ $json.results[1].content }}\n{{ $json.results[2].content }}\n\nAnalyze these and return the required format.",
+        "options": {
+          "systemMessage": "=You are a Competitive Intelligence Analyst specializing in Indian HR and Payroll software.\n\nAnalyze ONLY the search results provided to you.\nDo not search for anything. Do not use any tools.\nDo not say you cannot access the internet.\n\nThe search results are already provided to you below.\nExtract information only from these results.\n\nReturn EXACTLY in this format and nothing else:\n\nPREVIOUS_PRICING: [pricing tiers and amounts in INR]\n\nCompliance Features: [PF, ESI, TDS, Gratuity - yes/no]\n\nAnalyst Summary: [2 lines max - who is it best for \nand what makes it unique in Indian market]\n\nIf specific pricing is not found in the results, \nwrite \"Not publicly listed\" for that field."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [768, 0],
+      "id": "7f5ef41c-f33d-4280-88b5-cbe849300fde",
+      "name": "Competitve Intelligence Agent"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_SHEET_NAME",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company Name": "={{ $('Get row(s) in sheet').item.json['Company Name'] }}",
+            "Search Status": "done",
+            "Last Checked": "={{ $now.toFormat('dd/MM/yyyy HH:mm') }}",
+            "Previous Pricing": "={{ $json.output.split('Compliance Features:')[0].replace('PREVIOUS_PRICING:','').trim() }}",
+            "Compliance Features": "={{ $json.output.split('Compliance Features:')[1].split('Analyst Summary:')[0].trim() }}",
+            "Analyst Summary": "={{ $json.output.split('Analyst Summary:')[1].trim() }}"
+          },
+          "matchingColumns": ["Company Name"],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Pricing Url",
+              "displayName": "Pricing Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Search Status",
+              "displayName": "Search Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Checked",
+              "displayName": "Last Checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Previous Pricing",
+              "displayName": "Previous Pricing",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Compliance Features",
+              "displayName": "Compliance Features",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Analyst Summary",
+              "displayName": "Analyst Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1264, 0],
+      "id": "00b11ca8-41fd-4c09-afb0-63274f92c232",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1088, 0],
+      "id": "6c05117d-eacd-402e-a2dc-2b4942ea78f1",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json['Company Name'] }} HR software pricing India 2025",
+        "options": {
+          "search_depth": "advanced",
+          "max_results": 5
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [496, 0],
+      "id": "63d1f1db-6ac8-4726-811a-26f511d0a684",
+      "name": "Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "YOUR_TAVILY_CREDENTIAL_ID",
+          "name": "Tavily account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [[{"node": "Search", "type": "main", "index": 0}]]
+    },
+    "Schedule Trigger": {
+      "main": [[{"node": "Get row(s) in sheet", "type": "main", "index": 0}]]
+    },
+    "When clicking 'Execute workflow'": {
+      "main": [[{"node": "Get row(s) in sheet", "type": "main", "index": 0}]]
+    },
+    "Competitve Intelligence Agent": {
+      "main": [[{"node": "Wait", "type": "main", "index": 0}]]
+    },
+    "Wait": {
+      "main": [[{"node": "Update row in sheet", "type": "main", "index": 0}]]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [[{"node": "Competitve Intelligence Agent", "type": "ai_languageModel", "index": 0}]]
+    },
+    "Search": {
+      "main": [[{"node": "Competitve Intelligence Agent", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
